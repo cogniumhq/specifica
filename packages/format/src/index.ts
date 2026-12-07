@@ -26,7 +26,7 @@ export interface ValidationResult {
 
 // ─── Task Parsing ────────────────────────────────────────────────────────────
 
-const CHECKBOX_PATTERN = /^- \[([ x])\] (.+)$/
+const CHECKBOX_PATTERN = /^- \[([ xX])\] (.+)$/
 
 /**
  * Parse tasks.md markdown into structured Task array
