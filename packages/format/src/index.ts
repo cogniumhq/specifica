@@ -66,7 +66,7 @@ export function serializeTasks(tasks: Task[]): string {
 
 // ─── Frontmatter ─────────────────────────────────────────────────────────────
 
-const FRONTMATTER_PATTERN = /^---\n([\s\S]*?)\n---\n([\s\S]*)$/
+const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/
 
 /**
  * Extract YAML frontmatter from markdown content

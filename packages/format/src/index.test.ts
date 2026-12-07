@@ -131,6 +131,13 @@ Body text.`
     expect(serialized.spec).toContain('# Content')
   })
 
+  it('should handle CRLF frontmatter in spec.md', () => {
+    const item = parse('feature', '---\r\nversion: 1.0\r\n---\r\n# Content')
+
+    expect(item.metadata).toEqual({ version: '1.0' })
+    expect(item.spec).toBe('# Content')
+  })
+
   it('should handle item without frontmatter', () => {
     const spec = '# Just content'
     const item = parse('simple', spec)
