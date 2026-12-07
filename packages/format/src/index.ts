@@ -58,7 +58,7 @@ export function parseTasks(tasksMd: string): Task[] {
  * Serialize Task array back to tasks.md markdown
  */
 export function serializeTasks(tasks: Task[]): string {
-  return tasks
+  return [...tasks]
     .sort((a, b) => a.order - b.order)
     .map(task => `- [${task.done ? 'x' : ' '}] ${task.title}`)
     .join('\n')

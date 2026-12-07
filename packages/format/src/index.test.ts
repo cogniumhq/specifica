@@ -84,6 +84,16 @@ describe('serializeTasks', () => {
     const md = serializeTasks(tasks)
     expect(md).toBe('- [ ] First\n- [ ] Second\n- [ ] Third')
   })
+
+  it('should not mutate the caller array', () => {
+    const tasks: Task[] = [
+      { title: 'B', done: false, order: 1 },
+      { title: 'A', done: false, order: 0 }
+    ]
+
+    serializeTasks(tasks)
+    expect(tasks.map(t => t.title)).toEqual(['B', 'A'])
+  })
 })
 
 describe('parse and serialize roundtrip', () => {
