@@ -26,11 +26,11 @@ export interface ValidationResult {
 
 // ─── Task Parsing ────────────────────────────────────────────────────────────
 
-const CHECKBOX_PATTERN = /^- \[([ x])\] (.+)$/
+const CHECKBOX_PATTERN = /^- \[([ xX])\] (.+)$/
 
 /**
  * Parse tasks.md markdown into structured Task array
- * Handles GitHub-Flavored Markdown checkbox format: - [ ] or - [x]
+ * Handles GitHub-Flavored Markdown checkbox format: - [ ], - [x] or - [X]
  */
 export function parseTasks(tasksMd: string): Task[] {
   const lines = tasksMd.split('\n')

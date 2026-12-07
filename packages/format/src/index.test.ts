@@ -43,6 +43,13 @@ describe('parseTasks', () => {
     expect(tasks[0].title).toBe('Valid')
   })
 
+  it('should parse uppercase [X] as done (GitHub renders it done)', () => {
+    const tasks = parseTasks('- [X] Done')
+
+    expect(tasks).toHaveLength(1)
+    expect(tasks[0].done).toBe(true)
+  })
+
   it('should trim whitespace from titles', () => {
     const md = `- [ ]   Lots of spaces   `
     const tasks = parseTasks(md)
