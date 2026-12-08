@@ -111,7 +111,8 @@ function addFrontmatter(metadata: Record<string, string>, content: string): stri
 
 /**
  * Parse Specifica item from markdown files
- * All files are optional - handles gracefully
+ * All files are optional.
+ * @throws {RangeError} If the directory slug is not kebab-case.
  */
 export function parse(
   slug: string,
@@ -119,6 +120,10 @@ export function parse(
   designMd?: string,
   tasksMd?: string
 ): Item {
+  if (!isKebabCase(slug)) {
+    throw new RangeError(`Directory name must be kebab-case: ${slug}`)
+  }
+
   const item: Item = { slug }
 
   // Parse spec.md with optional frontmatter
@@ -189,10 +194,8 @@ export function validate(files: Record<string, string>): ValidationResult {
 
   // Check for directory name (slug)
   const slug = files['__slug']
-  if (slug) {
-    if (!KEBAB_CASE_PATTERN.test(slug)) {
-      errors.push(`Directory name must be kebab-case: ${slug}`)
-    }
+  if (slug !== undefined && !isKebabCase(slug)) {
+    errors.push(`Directory name must be kebab-case: ${slug}`)
   }
 
   // Validate spec.md frontmatter if present
