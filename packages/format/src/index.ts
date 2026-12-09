@@ -55,11 +55,15 @@ export function parseTasks(tasksMd: string): Task[] {
 }
 
 /**
- * Serialize Task array back to tasks.md markdown
+ * Serialize Task array back to tasks.md markdown.
+ * Titles are trimmed, as parseTasks reads them; a task whose title is empty after
+ * trimming is skipped, since "- [ ] " is not a checkbox parseTasks can read back.
  */
 export function serializeTasks(tasks: Task[]): string {
   return [...tasks]
     .sort((a, b) => a.order - b.order)
+    .map(task => ({ done: task.done, title: task.title.trim() }))
+    .filter(task => task.title !== '')
     .map(task => `- [${task.done ? 'x' : ' '}] ${task.title}`)
     .join('\n')
 }
@@ -169,8 +173,11 @@ export function serialize(item: Item): {
   }
 
   // Serialize tasks.md
-  if (item.tasks !== undefined && item.tasks.length > 0) {
-    result.tasks = serializeTasks(item.tasks)
+  if (item.tasks !== undefined) {
+    const tasks = serializeTasks(item.tasks)
+    if (tasks !== '') {
+      result.tasks = tasks
+    }
   }
 
   return result
