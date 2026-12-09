@@ -94,6 +94,18 @@ describe('serializeTasks', () => {
     serializeTasks(tasks)
     expect(tasks.map(t => t.title)).toEqual(['B', 'A'])
   })
+
+  // #14: parseTasks trims titles, so a title that is empty after trimming can never
+  // come back from a read. Writing it as "- [ ] " made a file validate() flags.
+  it('skips tasks whose title is empty after trimming, and trims the rest', () => {
+    const tasks: Task[] = [
+      { title: '', done: false, order: 0 },
+      { title: '  Keep me  ', done: true, order: 1 },
+      { title: '   ', done: false, order: 2 }
+    ]
+
+    expect(serializeTasks(tasks)).toBe('- [x] Keep me')
+  })
 })
 
 describe('parse and serialize roundtrip', () => {
@@ -175,6 +187,32 @@ Body text.`
 
     const serialized = serialize(item)
     expect(serialized.tasks).toBeUndefined()
+  })
+})
+
+describe('write then read then validate (#14)', () => {
+  it('does not write a tasks.md that its own validator warns about', () => {
+    const item: Item = {
+      slug: 'empty-titles',
+      spec: '# Spec',
+      tasks: [
+        { title: 'Real task', done: false, order: 0 },
+        { title: '  ', done: false, order: 1 }
+      ]
+    }
+
+    const files = serialize(item)
+    expect(files.tasks).toBe('- [ ] Real task')
+    const result = validate({ __slug: item.slug, 'spec.md': files.spec!, 'tasks.md': files.tasks! })
+    expect(result.warnings).toEqual([])
+    expect(parse(item.slug, files.spec, undefined, files.tasks).tasks).toEqual([
+      { title: 'Real task', done: false, order: 0 }
+    ])
+  })
+
+  it('omits tasks.md when every title is empty', () => {
+    const files = serialize({ slug: 'none', tasks: [{ title: '', done: false, order: 0 }] })
+    expect(files.tasks).toBeUndefined()
   })
 })
 
