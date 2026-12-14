@@ -52,7 +52,7 @@ Pure TypeScript library. No infrastructure dependencies. Open source, published 
 - [ ] `validate(files)` → `{ valid, errors[], warnings[] }`
 - [ ] Handles optional files gracefully (not every item has all three)
 - [ ] Directory name validation (kebab-case)
-- [ ] Frontmatter support (optional YAML metadata in spec.md)
+- [ ] Frontmatter support (optional metadata in spec.md: a flat `key: value` subset of YAML, one line per key, unquoted string values, no nesting, lists or quotes; `validate()` flags anything outside it)
 
 **Edge cases:** Malformed checkboxes → best-effort parse. Empty files → valid. tasks.md with non-checkbox content → preserve as-is.
 

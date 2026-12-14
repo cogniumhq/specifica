@@ -73,8 +73,13 @@ export function serializeTasks(tasks: Task[]): string {
 const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/
 
 /**
- * Extract YAML frontmatter from markdown content
+ * Extract frontmatter from markdown content
  * Returns [metadata, content without frontmatter]
+ *
+ * Frontmatter is a flat `key: value` subset of YAML: one line per key,
+ * unquoted string values, no nesting, lists, quotes or multi-line values.
+ * Parsing stays lenient (it never throws); validate() reports anything
+ * outside the subset via frontmatterErrors().
  */
 function extractFrontmatter(content: string): [Record<string, string> | undefined, string] {
   // A UTF-8 byte order mark (Windows editors, some copy-paste) sits before the opening
@@ -91,6 +96,7 @@ function extractFrontmatter(content: string): [Record<string, string> | undefine
   // Simple YAML parser for key: value pairs
   const lines = yamlBlock.split('\n')
   for (const line of lines) {
+    if (isFrontmatterComment(line)) continue
     const colonIndex = line.indexOf(':')
     if (colonIndex > 0) {
       const key = line.slice(0, colonIndex).trim()
@@ -102,8 +108,72 @@ function extractFrontmatter(content: string): [Record<string, string> | undefine
   return [Object.keys(metadata).length > 0 ? metadata : undefined, body]
 }
 
+function isFrontmatterComment(line: string): boolean {
+  return line.trimStart().startsWith('#')
+}
+
+/**
+ * Report every frontmatter line outside the flat `key: value` subset.
+ * Line numbers count from the opening `---` (line 1) of the file.
+ */
+function frontmatterErrors(filename: string, content: string): string[] {
+  const match = content.match(FRONTMATTER_PATTERN)
+  if (!match) return []
+
+  const errors: string[] = []
+  const firstLineOf = new Map<string, number>()
+  const lines = match[1].split('\n')
+
+  lines.forEach((rawLine, index) => {
+    const line = rawLine.replace(/\r$/, '')
+    const lineNo = index + 2
+    const at = `${filename} frontmatter line ${lineNo}`
+
+    if (line.trim() === '' || isFrontmatterComment(line)) return
+
+    if (/^\s/.test(line)) {
+      errors.push(`${at}: indented line (nested values are not supported): ${line.trim()}`)
+      return
+    }
+    if (/^-(\s|$)/.test(line)) {
+      errors.push(`${at}: list item (lists are not supported): ${line}`)
+      return
+    }
+
+    const colonIndex = line.indexOf(':')
+    if (colonIndex <= 0) {
+      errors.push(`${at}: expected "key: value": ${line}`)
+      return
+    }
+
+    const key = line.slice(0, colonIndex).trim()
+    const value = line.slice(colonIndex + 1).trim()
+
+    const firstLine = firstLineOf.get(key)
+    if (firstLine !== undefined) {
+      errors.push(`${at}: duplicate key "${key}" (first set on line ${firstLine})`)
+    } else {
+      firstLineOf.set(key, lineNo)
+    }
+
+    if (value.startsWith('"') || value.startsWith("'")) {
+      errors.push(`${at}: quoted value for "${key}" (quotes would be kept literally; write the value unquoted)`)
+    } else if (value.startsWith('|') || value.startsWith('>')) {
+      errors.push(`${at}: block scalar for "${key}" (multi-line values are not supported)`)
+    } else if (value.startsWith('[') || value.startsWith('{')) {
+      errors.push(`${at}: flow collection for "${key}" (lists and maps are not supported)`)
+    }
+  })
+
+  return errors
+}
+
 /**
  * Add frontmatter to markdown content
+ *
+ * Values are written verbatim as `key: value`. A value containing a newline,
+ * or one validate() would flag (quoted, `[...]`, `|`...), does not round-trip;
+ * validate() on the serialized spec.md reports it.
  */
 function addFrontmatter(metadata: Record<string, string>, content: string): string {
   const yamlLines = Object.entries(metadata)
@@ -210,6 +280,7 @@ export function validate(files: Record<string, string>): ValidationResult {
     if (metadata && content.trim() === '') {
       warnings.push('spec.md has frontmatter but no content')
     }
+    errors.push(...frontmatterErrors('spec.md', files['spec.md']))
   }
 
   // Validate tasks.md format

@@ -92,10 +92,34 @@ interface ValidationResult {
 }
 ```
 
+## Frontmatter
+
+`spec.md` may start with frontmatter between `---` lines. It is a flat
+`key: value` subset of YAML:
+
+```markdown
+---
+status: draft
+owner: team-a
+---
+```
+
+- one line per key, starting at column 0
+- values are unquoted strings, taken verbatim to the end of the line
+- no nesting, lists (`- x`, `[a, b]`), maps (`{a: b}`), quotes or multi-line
+  values (`|`, `>`)
+- lines starting with `#` are comments and are skipped
+
+`parse()` stays lenient and never throws. `validate()` reports an error, naming
+the line, for anything outside the subset: duplicate keys, indented lines,
+list items, quoted values, block scalars, flow collections and lines with no
+`key: value`. `serialize()` writes values verbatim, so a value containing a
+newline does not round-trip; `validate()` on the serialized `spec.md` reports it.
+
 ## Features
 
 - **Pure TypeScript** - No dependencies
-- **Frontmatter support** - Optional YAML metadata in spec.md
+- **Frontmatter support** - Optional flat `key: value` metadata in spec.md (see [Frontmatter](#frontmatter))
 - **Graceful parsing** - Handles malformed content
 - **Roundtrip safe** - Parse and serialize without data loss
 - **~200 lines** - Small, focused, maintainable
