@@ -73,7 +73,9 @@ const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/
  * Returns [metadata, content without frontmatter]
  */
 function extractFrontmatter(content: string): [Record<string, string> | undefined, string] {
-  const match = content.match(FRONTMATTER_PATTERN)
+  // A UTF-8 byte order mark (Windows editors, some copy-paste) sits before the opening
+  // `---`; it is never content, so look past it, as CRLF line endings are (#10).
+  const match = content.replace(/^\uFEFF/, '').match(FRONTMATTER_PATTERN)
 
   if (!match) {
     return [undefined, content]

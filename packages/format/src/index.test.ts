@@ -155,6 +155,27 @@ Body text.`
     expect(item.spec).toBe('# Content')
   })
 
+  it('should read frontmatter after a UTF-8 byte order mark (#10)', () => {
+    const item = parse('feature', '\uFEFF---\nversion: 1.0\n---\n# Content')
+
+    expect(item.metadata).toEqual({ version: '1.0' })
+    expect(item.spec).toBe('# Content')
+  })
+
+  it('should read CRLF frontmatter after a byte order mark (#10)', () => {
+    const item = parse('feature', '\uFEFF---\r\nversion: 1.0\r\n---\r\n# Content')
+
+    expect(item.metadata).toEqual({ version: '1.0' })
+    expect(item.spec).toBe('# Content')
+  })
+
+  it('should leave content without frontmatter unchanged, byte order mark included', () => {
+    const item = parse('simple', '\uFEFF# Just content')
+
+    expect(item.metadata).toBeUndefined()
+    expect(item.spec).toBe('\uFEFF# Just content')
+  })
+
   it('should handle item without frontmatter', () => {
     const spec = '# Just content'
     const item = parse('simple', spec)
