@@ -276,3 +276,92 @@ describe('isKebabCase', () => {
     expect(isKebabCase('trailing-dash-')).toBe(false)
   })
 })
+
+describe('frontmatter subset (#12)', () => {
+  const spec = (frontmatter: string) => `---\n${frontmatter}\n---\n# Content`
+  const errorsFor = (frontmatter: string) =>
+    validate({ __slug: 'my-feature', 'spec.md': spec(frontmatter) }).errors
+
+  it('parses valid flat frontmatter exactly as before', () => {
+    const source = spec('title: My feature\nversion: 1.0\nowner: team-a\nurl: https://example.com/a:b')
+    const item = parse('feature', source)
+
+    expect(item.metadata).toEqual({
+      title: 'My feature',
+      version: '1.0',
+      owner: 'team-a',
+      url: 'https://example.com/a:b'
+    })
+    expect(item.spec).toBe('# Content')
+    expect(serialize(item).spec).toBe(source)
+    expect(validate({ 'spec.md': source }).errors).toEqual([])
+  })
+
+  it('reports duplicate keys with both lines; parse still takes the last', () => {
+    const fm = 'title: one\nstatus: draft\ntitle: two'
+    expect(parse('f', spec(fm)).metadata).toEqual({ title: 'two', status: 'draft' })
+    expect(errorsFor(fm)).toEqual([
+      'spec.md frontmatter line 4: duplicate key "title" (first set on line 2)'
+    ])
+  })
+
+  it('reports quoted values', () => {
+    expect(errorsFor('title: "[a, b]"\nnote: \'x\'')).toEqual([
+      'spec.md frontmatter line 2: quoted value for "title" (quotes would be kept literally; write the value unquoted)',
+      'spec.md frontmatter line 3: quoted value for "note" (quotes would be kept literally; write the value unquoted)'
+    ])
+  })
+
+  it('reports nested maps as indented lines', () => {
+    expect(errorsFor('owner:\n  name: a\n\tteam: b')).toEqual([
+      'spec.md frontmatter line 3: indented line (nested values are not supported): name: a',
+      'spec.md frontmatter line 4: indented line (nested values are not supported): team: b'
+    ])
+  })
+
+  it('reports list items', () => {
+    expect(errorsFor('tags:\n- one\n-')).toEqual([
+      'spec.md frontmatter line 3: list item (lists are not supported): - one',
+      'spec.md frontmatter line 4: list item (lists are not supported): -'
+    ])
+  })
+
+  it('reports block scalars', () => {
+    expect(errorsFor('summary: |\nnotes: >-')).toEqual([
+      'spec.md frontmatter line 2: block scalar for "summary" (multi-line values are not supported)',
+      'spec.md frontmatter line 3: block scalar for "notes" (multi-line values are not supported)'
+    ])
+  })
+
+  it('reports flow collections', () => {
+    expect(errorsFor('tags: [a, b]\nowner: {name: a}')).toEqual([
+      'spec.md frontmatter line 2: flow collection for "tags" (lists and maps are not supported)',
+      'spec.md frontmatter line 3: flow collection for "owner" (lists and maps are not supported)'
+    ])
+  })
+
+  it('reports non-blank lines with no colon', () => {
+    expect(errorsFor('title: a\njust text\n: no key')).toEqual([
+      'spec.md frontmatter line 3: expected "key: value": just text',
+      'spec.md frontmatter line 4: expected "key: value": : no key'
+    ])
+  })
+
+  it('skips comment lines in parse and validate', () => {
+    const fm = '# note: not a key\ntitle: a\n  # indented comment: also skipped'
+    expect(parse('f', spec(fm)).metadata).toEqual({ title: 'a' })
+    expect(errorsFor(fm)).toEqual([])
+  })
+
+  it('counts lines correctly with CRLF and ignores blank lines', () => {
+    const source = '---\r\ntitle: a\r\n\r\ntitle: b\r\n---\r\n# Content'
+    expect(validate({ 'spec.md': source }).errors).toEqual([
+      'spec.md frontmatter line 4: duplicate key "title" (first set on line 2)'
+    ])
+  })
+
+  it('flags a serialized value the writer cannot round-trip', () => {
+    const out = serialize({ slug: 'f', spec: '# Content', metadata: { note: 'line one\n  line two' } })
+    expect(validate({ 'spec.md': out.spec! }).valid).toBe(false)
+  })
+})
