@@ -8,7 +8,7 @@
   ],
   "scripts": {
     "build": "npm run build --workspaces --if-present",
-    "test": "npm test --workspaces --if-present",
+    "test": "npm test --workspaces --if-present && vitest run packages/store",
     "clean": "rm -rf packages/*/dist packages/*/node_modules"
   },
   "devDependencies": {
