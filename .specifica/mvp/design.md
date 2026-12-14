@@ -172,7 +172,7 @@ interface Message {
 }
 
 interface GitConfig {
-  token: string
+  token: GitToken                        // opaque; prints redacted, reveal() only at the Git host call
   repo: string                           // 'owner/repo'
   rootDir: string                        // '.specifica/', '.clove/', etc.
 }

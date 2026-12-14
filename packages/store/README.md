@@ -12,7 +12,7 @@ npm install @specifica/store
 
 This package defines the `StorageAdapter` interface that any Specifica-compatible storage backend must implement. It includes all TypeScript types and method signatures, with no infrastructure dependencies.
 
-**This is an interface package** - it contains types only, not implementations.
+**This is an interface package** - it contains types, not storage implementations. The one runtime export is `GitToken` (plus `scrubToken`), a small value type that keeps the Git token out of logs and serialized output.
 
 ## Possible Implementations
 
@@ -115,12 +115,37 @@ interface Message {
 }
 
 interface GitConfig {
-  token: string
+  token: GitToken
   repo: string
   rootDir: string
   branch?: string
 }
 ```
+
+## Git token handling
+
+`GitConfig.token` is a `GitToken`, not a string. It prints as `[redacted token]`
+under `String()`, template literals, `JSON.stringify`, `util.inspect` and
+`console.log`; `reveal()` is the only way to read it.
+
+```typescript
+import { GitToken, scrubToken } from '@specifica/store'
+
+await adapter.configureGit({ token: GitToken.from(pat), repo: 'owner/repo', rootDir: '.specifica/' })
+
+// inside an implementation, only where the request goes to the Git host:
+headers.Authorization = `Bearer ${config.token.reveal()}`
+
+// before throwing or logging text that may contain the token:
+throw new Error(scrubToken(responseBody, config.token))
+```
+
+Implementations must treat the token as write-only: never return it from a
+read or list method, never store it in `MemoryItem.value`, chat, item content
+or anything synced to Git, and scrub it from errors and logs. See the JSDoc on
+`GitConfig` and `MemoryItem`.
+
+**Migrating from 0.1.0:** `token` was `string`. Wrap it: `token: GitToken.from(pat)`.
 
 See the [full type definitions](./src/index.ts) for all exported types.
 
