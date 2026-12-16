@@ -42,7 +42,10 @@ console.log(markdown)         // '- [ ] Do this\n- [x] Done'
 
 ### `parse(slug, spec?, design?, tasks?): Item`
 
-Parse Specifica item from markdown files. All files are optional.
+Parse a Specifica item from its Markdown files, all of which are optional. Pass the
+existing kebab-case directory name as `slug`; an invalid slug throws a
+`RangeError`. To create a slug from a title for a new item, call `slugify(title)`
+first.
 
 ### `serialize(item): { spec?, design?, tasks? }`
 
@@ -58,7 +61,9 @@ Serialize Task array back to markdown checkboxes.
 
 ### `validate(files): ValidationResult`
 
-Validate directory structure and content.
+Validate directory structure and content. Pass the directory name in the optional
+`__slug` key to include it in validation. If the key is omitted, only the file
+contents are checked.
 
 ### `slugify(title): string`
 
