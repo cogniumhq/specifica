@@ -73,6 +73,19 @@ export function serializeTasks(tasks: Task[]): string {
 const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/
 
 /**
+ * Remove a leading UTF-8 byte order mark (Windows editors, some copy-paste),
+ * for frontmatter matching only. The BOM sits before the opening `---` and
+ * is never content, so both extractFrontmatter() and frontmatterErrors()
+ * look past it through this one helper — using two copies is how #29
+ * happened: parse() read the frontmatter while validate() silently skipped
+ * checking it. Content without frontmatter is returned unchanged, BOM
+ * included, by the callers.
+ */
+function stripFrontmatterBom(content: string): string {
+  return content.replace(/^\uFEFF/, '')
+}
+
+/**
  * Extract frontmatter from markdown content
  * Returns [metadata, content without frontmatter]
  *
@@ -82,9 +95,7 @@ const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/
  * outside the subset via frontmatterErrors().
  */
 function extractFrontmatter(content: string): [Record<string, string> | undefined, string] {
-  // A UTF-8 byte order mark (Windows editors, some copy-paste) sits before the opening
-  // `---`; it is never content, so look past it, as CRLF line endings are (#10).
-  const match = content.replace(/^\uFEFF/, '').match(FRONTMATTER_PATTERN)
+  const match = stripFrontmatterBom(content).match(FRONTMATTER_PATTERN)
 
   if (!match) {
     return [undefined, content]
@@ -117,7 +128,7 @@ function isFrontmatterComment(line: string): boolean {
  * Line numbers count from the opening `---` (line 1) of the file.
  */
 function frontmatterErrors(filename: string, content: string): string[] {
-  const match = content.match(FRONTMATTER_PATTERN)
+  const match = stripFrontmatterBom(content).match(FRONTMATTER_PATTERN)
   if (!match) return []
 
   const errors: string[] = []

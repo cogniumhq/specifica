@@ -423,4 +423,24 @@ describe('frontmatter subset (#12)', () => {
     const out = serialize({ slug: 'f', spec: '# Content', metadata: { note: 'line one\n  line two' } })
     expect(validate({ 'spec.md': out.spec! }).valid).toBe(false)
   })
+
+  it('gives the same errors, with the same line numbers, when spec.md starts with a BOM (#29)', () => {
+    // A UTF-8 byte order mark is not a line, so validate() must look past it
+    // the way parse() already does (#10) instead of skipping frontmatter
+    // entirely and reporting the mangled values as valid.
+    const bomErrors = (frontmatter: string) =>
+      validate({ 'spec.md': `\uFEFF${spec(frontmatter)}` }).errors
+
+    expect(bomErrors('title: "Quoted"')).toEqual(errorsFor('title: "Quoted"'))
+    expect(bomErrors('owner:\n  name: a')).toEqual(errorsFor('owner:\n  name: a'))
+    expect(bomErrors('title: one\ntitle: two')).toEqual(errorsFor('title: one\ntitle: two'))
+    expect(bomErrors('title: "Quoted"')).toEqual([
+      'spec.md frontmatter line 2: quoted value for "title" (quotes would be kept literally; write the value unquoted)'
+    ])
+  })
+
+  it('keeps a valid BOM-prefixed spec.md valid (#29)', () => {
+    const result = validate({ 'spec.md': '\uFEFF---\ntitle: fine\n---\nBody\n' })
+    expect(result).toEqual({ valid: true, errors: [], warnings: [] })
+  })
 })
