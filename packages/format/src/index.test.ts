@@ -423,4 +423,45 @@ describe('frontmatter subset (#12)', () => {
     const out = serialize({ slug: 'f', spec: '# Content', metadata: { note: 'line one\n  line two' } })
     expect(validate({ 'spec.md': out.spec! }).valid).toBe(false)
   })
+
+  it('gives the same errors, with the same line numbers, when spec.md starts with a BOM (#29)', () => {
+    // A UTF-8 byte order mark is not a line, so validate() must look past it
+    // the way parse() already does (#10) instead of skipping frontmatter
+    // entirely and reporting the mangled values as valid.
+    const bomErrors = (frontmatter: string) =>
+      validate({ 'spec.md': `\uFEFF${spec(frontmatter)}` }).errors
+
+    expect(bomErrors('title: "Quoted"')).toEqual(errorsFor('title: "Quoted"'))
+    expect(bomErrors('owner:\n  name: a')).toEqual(errorsFor('owner:\n  name: a'))
+    expect(bomErrors('title: one\ntitle: two')).toEqual(errorsFor('title: one\ntitle: two'))
+    expect(bomErrors('title: "Quoted"')).toEqual([
+      'spec.md frontmatter line 2: quoted value for "title" (quotes would be kept literally; write the value unquoted)'
+    ])
+  })
+
+  it('keeps a valid BOM-prefixed spec.md valid (#29)', () => {
+    const result = validate({ 'spec.md': '\uFEFF---\ntitle: fine\n---\nBody\n' })
+    expect(result).toEqual({ valid: true, errors: [], warnings: [] })
+  })
+
+  it('applies the BOM rule with CRLF line endings too (#29)', () => {
+    const source = '\uFEFF---\r\ntitle: "Quoted"\r\n---\r\nBody\r\n'
+    expect(validate({ 'spec.md': source }).errors).toEqual(
+      validate({ 'spec.md': source.slice(1) }).errors
+    )
+    expect(validate({ 'spec.md': source }).errors).toEqual([
+      'spec.md frontmatter line 2: quoted value for "title" (quotes would be kept literally; write the value unquoted)'
+    ])
+  })
+
+  it('leaves a double BOM unmatched in both parse and validate (#29)', () => {
+    // Only one leading BOM is looked past; a second one means there is no
+    // frontmatter block at the very start of the file, so parse() treats the
+    // whole file as content and validate() agrees there is nothing to check.
+    const source = '\uFEFF\uFEFF---\ntitle: "Quoted"\n---\nBody\n'
+    const item = parse('f', source)
+    expect(item.metadata).toBeUndefined()
+    expect(item.spec).toBe(source)
+    expect(validate({ 'spec.md': source }).errors).toEqual([])
+  })
 })
