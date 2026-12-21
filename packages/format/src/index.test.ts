@@ -443,4 +443,25 @@ describe('frontmatter subset (#12)', () => {
     const result = validate({ 'spec.md': '\uFEFF---\ntitle: fine\n---\nBody\n' })
     expect(result).toEqual({ valid: true, errors: [], warnings: [] })
   })
+
+  it('applies the BOM rule with CRLF line endings too (#29)', () => {
+    const source = '\uFEFF---\r\ntitle: "Quoted"\r\n---\r\nBody\r\n'
+    expect(validate({ 'spec.md': source }).errors).toEqual(
+      validate({ 'spec.md': source.slice(1) }).errors
+    )
+    expect(validate({ 'spec.md': source }).errors).toEqual([
+      'spec.md frontmatter line 2: quoted value for "title" (quotes would be kept literally; write the value unquoted)'
+    ])
+  })
+
+  it('leaves a double BOM unmatched in both parse and validate (#29)', () => {
+    // Only one leading BOM is looked past; a second one means there is no
+    // frontmatter block at the very start of the file, so parse() treats the
+    // whole file as content and validate() agrees there is nothing to check.
+    const source = '\uFEFF\uFEFF---\ntitle: "Quoted"\n---\nBody\n'
+    const item = parse('f', source)
+    expect(item.metadata).toBeUndefined()
+    expect(item.spec).toBe(source)
+    expect(validate({ 'spec.md': source }).errors).toEqual([])
+  })
 })
