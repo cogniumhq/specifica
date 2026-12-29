@@ -371,6 +371,22 @@ describe('slugify', () => {
   it('should collapse multiple dashes', () => {
     expect(slugify('Multiple   Spaces')).toBe('multiple-spaces')
   })
+
+  it('should strip accents from letters', () => {
+    expect(slugify('Résumé upload')).toBe('resume-upload')
+  })
+
+  it('should handle umlauts', () => {
+    expect(slugify('Über uns')).toBe('uber-uns')
+  })
+
+  it('should handle tilde letters', () => {
+    expect(slugify('Año nuevo')).toBe('ano-nuevo')
+  })
+
+  it('should handle mixed accents', () => {
+    expect(slugify('Crème brûlée')).toBe('creme-brulee')
+  })
 })
 
 describe('isKebabCase', () => {
