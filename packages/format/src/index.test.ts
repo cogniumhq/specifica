@@ -188,6 +188,33 @@ Body text.`
     expect(item.spec).toBe('\uFEFF# Just content')
   })
 
+  it('reads a frontmatter-only spec.md with no final newline (#30)', () => {
+    // Editors/tools often trim the trailing newline. The closing `---` at
+    // end of input must still close the frontmatter, exactly as it does
+    // when the file ends in a newline (#30).
+    const noNl = '---\nstatus: draft\nowner: gowri\n---'
+    const item = parse('my-item', noNl)
+
+    expect(item.metadata).toEqual({ status: 'draft', owner: 'gowri' })
+    expect(item.spec).toBe('')
+  })
+
+  it('reads CRLF frontmatter-only spec.md with no final newline (#30)', () => {
+    const item = parse('my-item', '---\r\nstatus: draft\r\nowner: gowri\r\n---')
+
+    expect(item.metadata).toEqual({ status: 'draft', owner: 'gowri' })
+    expect(item.spec).toBe('')
+  })
+
+  it('still treats a body that merely starts with --- as body text (#30)', () => {
+    // No closing `---` line: not frontmatter, so the whole file is content.
+    const source = '---\nstatus: draft\n# Not frontmatter: no closing ---'
+    const item = parse('my-item', source)
+
+    expect(item.metadata).toBeUndefined()
+    expect(item.spec).toBe(source)
+  })
+
   it('should handle item without frontmatter', () => {
     const spec = '# Just content'
     const item = parse('simple', spec)
@@ -283,6 +310,34 @@ describe('validate', () => {
     })
 
     expect(result.valid).toBe(true)
+    expect(result.warnings).toContain('spec.md has frontmatter but no content')
+  })
+
+  it('warns about frontmatter with no content when there is no final newline (#30)', () => {
+    // Same warning as the newline-terminated form; validate() shares the
+    // frontmatter pattern with parse(), so it must see the frontmatter too.
+    const noNl = '---\nstatus: draft\nowner: gowri\n---'
+    const withNl = validate({ __slug: 'my-feature', 'spec.md': noNl + '\n' })
+    const result = validate({ __slug: 'my-feature', 'spec.md': noNl })
+
+    expect(result.valid).toBe(true)
+    expect(result.errors).toEqual([])
+    expect(result.warnings).toContain('spec.md has frontmatter but no content')
+    expect(result.warnings).toEqual(withNl.warnings)
+  })
+
+  it('validates frontmatter subset errors with no final newline (#30)', () => {
+    // frontmatterErrors() uses the same pattern: a quoted value in a
+    // frontmatter-only file without a final newline is still reported.
+    const result = validate({
+      __slug: 'my-feature',
+      'spec.md': '---\ntitle: "Quoted"\n---'
+    })
+
+    expect(result.valid).toBe(false)
+    expect(result.errors).toEqual([
+      'spec.md frontmatter line 2: quoted value for "title" (quotes would be kept literally; write the value unquoted)'
+    ])
     expect(result.warnings).toContain('spec.md has frontmatter but no content')
   })
 

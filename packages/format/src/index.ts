@@ -70,7 +70,10 @@ export function serializeTasks(tasks: Task[]): string {
 
 // ─── Frontmatter ─────────────────────────────────────────────────────────────
 
-const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---\r?\n([\s\S]*)$/
+const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)$/
+// The closing delimiter may end the input: a frontmatter-only file saved
+// without a final newline (editors/tools trim it) still has frontmatter
+// (#30). The body group is then empty, as after a trailing newline.
 
 /**
  * Remove a leading UTF-8 byte order mark (Windows editors, some copy-paste),
