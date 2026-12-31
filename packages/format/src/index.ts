@@ -95,7 +95,8 @@ function stripFrontmatterBom(content: string): string {
  * Frontmatter is a flat `key: value` subset of YAML: one line per key,
  * unquoted string values, no nesting, lists, quotes or multi-line values.
  * Parsing stays lenient (it never throws); validate() reports anything
- * outside the subset via frontmatterErrors().
+ * outside the subset via frontmatterErrors(). A block with text but no
+ * `key: value` line is not frontmatter: it stays in the content.
  */
 function extractFrontmatter(content: string): [Record<string, string> | undefined, string] {
   const match = stripFrontmatterBom(content).match(FRONTMATTER_PATTERN)
@@ -119,7 +120,11 @@ function extractFrontmatter(content: string): [Record<string, string> | undefine
     }
   }
 
-  return [Object.keys(metadata).length > 0 ? metadata : undefined, body]
+  if (Object.keys(metadata).length > 0) return [metadata, body]
+  // No key: value line. What is between the two `---` may be the author's own
+  // text (a heading between two rules), so keep it: only an empty or blank
+  // block is dropped.
+  return [undefined, lines.every((line) => line.trim() === '') ? body : content]
 }
 
 function isFrontmatterComment(line: string): boolean {
