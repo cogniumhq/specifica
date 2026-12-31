@@ -70,7 +70,7 @@ export function serializeTasks(tasks: Task[]): string {
 
 // ─── Frontmatter ─────────────────────────────────────────────────────────────
 
-const FRONTMATTER_PATTERN = /^---\r?\n([\s\S]*?)\r?\n---(?:\r?\n|$)([\s\S]*)$/
+const FRONTMATTER_PATTERN = /^---(?:\r?\n(?!---(?:\r?\n|$))([\s\S]*?))?\r?\n---(?:\r?\n|$)([\s\S]*)$/
 // The closing delimiter may end the input: a frontmatter-only file saved
 // without a final newline (editors/tools trim it) still has frontmatter
 // (#30). The body group is then empty, as after a trailing newline.
@@ -107,8 +107,8 @@ function extractFrontmatter(content: string): [Record<string, string> | undefine
   const [, yamlBlock, body] = match
   const metadata: Record<string, string> = {}
 
-  // Simple YAML parser for key: value pairs
-  const lines = yamlBlock.split('\n')
+  // Simple YAML parser for key: value pairs (an empty block has none)
+  const lines = (yamlBlock ?? '').split('\n')
   for (const line of lines) {
     if (isFrontmatterComment(line)) continue
     const colonIndex = line.indexOf(':')
@@ -136,7 +136,7 @@ function frontmatterErrors(filename: string, content: string): string[] {
 
   const errors: string[] = []
   const firstLineOf = new Map<string, number>()
-  const lines = match[1].split('\n')
+  const lines = (match[1] ?? '').split('\n')
 
   lines.forEach((rawLine, index) => {
     const line = rawLine.replace(/\r$/, '')
