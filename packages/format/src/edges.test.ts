@@ -177,3 +177,29 @@ describe('validate edges', () => {
     expect(result.warnings).toContain('spec.md has frontmatter but no content')
   })
 })
+
+describe('empty frontmatter block (#42)', () => {
+  const body = '# Login\n\nUsers sign in with email.\n\n---\n\n## Requirements\n- R1\n'
+  const spec = `---\n---\n${body}`
+
+  it.each([
+    ['LF', spec],
+    ['CRLF', spec.replace(/\n/g, '\r\n')],
+  ])('keeps the whole text through parse() and serialize() (%s)', (_label, input) => {
+    const item = parse('login', input)
+    expect(item.metadata).toBeUndefined()
+    expect(item.spec).toContain('# Login')
+    expect(item.spec).toContain('Users sign in with email.')
+    expect(serialize(item).spec).toBe(input.replace(/^---\r?\n---\r?\n/, ''))
+  })
+
+  it('---\\n---\\nBody gives Body, and ---\\n--- gives an empty text', () => {
+    expect(parse('x', '---\n---\nBody').spec).toBe('Body')
+    expect(parse('x', '---\n---').spec).toBe('')
+  })
+
+  it('validate() reports no frontmatter error', () => {
+    const result = validate({ 'spec.md': spec })
+    expect(result.errors.filter((e) => e.includes('frontmatter'))).toEqual([])
+  })
+})
