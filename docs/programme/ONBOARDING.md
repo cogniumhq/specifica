@@ -16,12 +16,12 @@ passing test names each spec id it covers.
 
 ### What every participant uses
 
-| Repository | What it is | Who uses it |
+| Repository or site | What it is | Who uses it |
 | --- | --- | --- |
 | [cogniumhq/loop-demos](https://github.com/cogniumhq/loop-demos) | The Specathon starter (`specathon/starter`), `new-team.sh`, organiser scripts, demo 08 (a whole team, recorded) | Every team; organisers |
 | [cogniumhq/specifica](https://github.com/cogniumhq/specifica) | The `.specifica/` format and `@specifica/format` | Everyone reads the format; interns contribute |
-| [playground.specifica.org](https://playground.specifica.org) ([cogniumhq/specifica-app](https://github.com/cogniumhq/specifica-app)) | Write and shape the spec, then export `.specifica/` | Spec owners |
-| [specifica.org](https://specifica.org) ([cogniumhq/specifica-web](https://github.com/cogniumhq/specifica-web)) | The format reference site | Reading |
+| [playground.specifica.org](https://playground.specifica.org) | Write and shape the spec, then export `.specifica/` | Spec owners |
+| [specifica.org](https://specifica.org) | The format reference site | Reading |
 | [cogniumhq/sharedcontext](https://github.com/cogniumhq/sharedcontext) | The team server: claims, ownership, signed records | Builders (through `tools/sc.mjs`); IT runs the server |
 | [cogniumhq/skillsregistry](https://github.com/cogniumhq/skillsregistry) | Reusable skills for coding agents, MCP at `https://api.skillsregistry.net/mcp` | Each builder's agent |
 | [cogniumhq/cognium-dev](https://github.com/cogniumhq/cognium-dev) | The Cognium Engine: `cognium scan`, the GitHub Action, Discussions | Gate owner; CI |
@@ -35,7 +35,7 @@ form where it exists (otherwise start the title with `[specathon]`):
 | Problem | Repository |
 | --- | --- |
 | Spec format, `@specifica/format` | specifica |
-| The playground | specifica-app |
+| The playground | Tell the organiser |
 | Team server, claims, signing | sharedcontext |
 | Skill search and answers | skillsregistry |
 | `cognium scan`, false positives, the Action | cognium-dev |
@@ -103,7 +103,7 @@ Never commit `keys/` or a `.env` file.
 | Agent brief | `starter/SKILL.md` | Session 2 |
 | A whole team, recorded | `loop-demos/demos/08-team-labloan` | Session 3 |
 | Loop demos 01 to 07: one change through the loop | `loop-demos/demos/` | Session 3 |
-| Self-hosted models: https and CORS | specifica-app README | IT, before kickoff |
+| Self-hosted models: https and CORS | Handed out by the organiser | IT, before kickoff |
 | Engine and scan results, exceptions | [cognium.dev](https://cognium.dev) | Session 5 |
 | Student guide (full) | Handed out by the organiser | Kickoff |
 
