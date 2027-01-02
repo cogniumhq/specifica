@@ -114,6 +114,8 @@ owner: team-a
 - no nesting, lists (`- x`, `[a, b]`), maps (`{a: b}`), quotes or multi-line
   values (`|`, `>`)
 - lines starting with `#` are comments and are skipped
+- a block with text but no `key: value` line is not frontmatter: `parse()`
+  leaves it in the content, so a heading between two `---` is kept
 
 `parse()` stays lenient and never throws. `validate()` reports an error, naming
 the line, for anything outside the subset: duplicate keys, indented lines,
